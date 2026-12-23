@@ -22,15 +22,21 @@ L.sort((a,b)=>sort=='p'?b.p-a.p:sort=='c'?a.kcal-b.kcal:sort=='t'?a.prep+a.cook-
 $('#n').textContent=L.length+' Gerichte';
 $('#g').innerHTML=L.map(r=>`<button class="card" data-id="${r.id}"><img loading="lazy" decoding="async" src="${r.img}" alt=""><span class="pill">${r.p} g Protein</span><span class="t"><b>${store['f'+r.id]?'♥ ':''}${esc(r.name)}</b><small>${r.prep+r.cook} Min · ${r.kcal} kcal</small></span></button>`).join('')||`<p class="empty">${favs?'Tippe bei einem Rezept auf das Herz, dann erscheint es hier.':'Nichts gefunden. Ändere Suche oder Filter.'}</p>`;
 $$('.card').forEach(c=>c.onclick=()=>{y=scrollY;go('r-'+c.dataset.id)})}
+const pics=r=>[r.img,...((window.X||{})[r.id]||[])];
+let timer;function slides(){clearInterval(timer);const s=$('#sl'),d=$$('#dots i'),n=d.length;if(!s)return;
+const at=()=>Math.round(s.scrollLeft/s.clientWidth),mark=()=>d.forEach((x,i)=>x.classList.toggle('on',i==at()));s.onscroll=mark;mark();
+const move=i=>s.scrollTo({left:i*s.clientWidth,behavior:'smooth'}),stop=()=>clearInterval(timer);
+s.ontouchstart=s.onpointerdown=stop;s.onkeydown=e=>{stop();if(e.key=='ArrowRight')move(at()+1);if(e.key=='ArrowLeft')move(at()-1)};d.forEach((x,i)=>x.onclick=()=>{stop();move(i)});
+if(n>1&&!matchMedia('(prefers-reduced-motion:reduce)').matches)timer=setInterval(()=>{if(!s.isConnected)return stop();if($('#cook').style.display!='flex')move((at()+1)%n)},3500)}
 function detail(r,por){const f=por/r.por,M=(k,l)=>{const m=r.macros.find(x=>x.endsWith(k));return m?`<div><b>${esc(m.split(' ')[0])}</b>${l}</div>`:''};
-$('#m').innerHTML=`<div class="hero"><img src="${r.img}" alt="${esc(r.name)}"><button class="round back" id="back" aria-label="Zurück">←</button><button class="round fav" id="fav" aria-label="Favorit" aria-pressed="${!!store['f'+r.id]}">${store['f'+r.id]?'♥':'♡'}</button></div>
+$('#m').innerHTML=`<div class="hero"><div class="slides" id="sl" tabindex="0" aria-label="Bilder">${pics(r).map((u,i)=>`<img src="${u}" alt="${esc(r.name)}, Bild ${i+1}">`).join('')}</div><div class="dots" id="dots">${pics(r).map(()=>'<i></i>').join('')}</div><button class="round back" id="back" aria-label="Zurück">←</button><button class="round fav" id="fav" aria-label="Favorit" aria-pressed="${!!store['f'+r.id]}">${store['f'+r.id]?'♥':'♡'}</button></div>
 <div class="sheet"><div class="wrap"><h2>${esc(r.name)}</h2><p class="en">${esc(r.en)} · Vorbereiten ${r.prep} Min · Kochen ${r.cook} Min</p>
 <div class="macros">${M('kcal','kcal')}${M('Protein','Protein (g)')}${M('Kohlenhydrate','Kohlenh. (g)')}${M('Fett','Fett (g)')}</div>${r.intro?`<p>${esc(r.intro)}</p>`:''}
 <h3>Zutaten</h3><div class="step"><button id="less" aria-label="Weniger Portionen">−</button><b>${por} Portionen</b><button id="more" aria-label="Mehr Portionen">+</button></div>${r.ing.map((i,k)=>!i.n?'':!i.a&&!i.u&&i.n.startsWith('Für ')?`<p class="d" style="margin:14px 0 0"><b>${esc(i.n)}</b></p>`:`<label class="row"><input type="checkbox" id="z${k}"><span>${line(i,f)}</span></label>`).join('')}
 <button class="cta alt" id="add">${store.cart[r.id]?'✓ Auf der Einkaufsliste':'Auf die Einkaufsliste'}</button>
 <h3>Zubereitung</h3><button class="cta" id="start">Jetzt kochen</button><ol>${r.steps.map(s=>s.sec!==undefined?`<li class="s">${esc(s.sec)}</li>`:`<li><i>${s.no}</i><span>${esc(s.t)}</span></li>`).join('')}</ol>
 ${r.tip?`<h3>Tipp</h3><p style="white-space:pre-line">${esc(r.tip)}</p>`:''}<h3>Meine Notizen</h3><textarea id="note" rows="4" aria-label="Meine Notizen">${esc(store['n'+r.id]||'')}</textarea></div></div>`;
-const re=()=>{const t=scrollY;detail(r,cur);scrollTo(0,t)};cur=por;
+slides();const re=()=>{const t=scrollY;detail(r,cur);scrollTo(0,t)};cur=por;
 $('#back').onclick=()=>go('');$('#fav').onclick=()=>{store['f'+r.id]=!store['f'+r.id];save();re()};
 $('#less').onclick=()=>{cur=Math.max(1,por-1);if(store.cart[r.id]){store.cart[r.id]=cur;save()}re()};$('#more').onclick=()=>{cur=por+1;if(store.cart[r.id]){store.cart[r.id]=cur;save()}re()};
 $('#add').onclick=()=>{if(store.cart[r.id])delete store.cart[r.id];else store.cart[r.id]=por;save();re()};
@@ -52,3 +58,4 @@ $$('nav button').forEach(b=>b.classList.toggle('on',!r&&b.dataset.go==h));
 if(r){detail(r,store.cart[r.id]||r.por);scrollTo(0,0)}else if(h=='liste'){shop();scrollTo(0,0)}else{list(h=='favoriten');scrollTo(0,y)}}
 $$('nav button').forEach(b=>b.onclick=()=>{y=0;go(b.dataset.go)});
 addEventListener('hashchange',route);route();
+addEventListener('extras',()=>{if(location.hash.startsWith('#r-')&&$('#cook').style.display!='flex'){const t=scrollY;route();scrollTo(0,t)}});
