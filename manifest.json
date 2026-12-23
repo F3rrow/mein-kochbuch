@@ -1,0 +1,1 @@
+{"name": "Mein Kochbuch", "short_name": "Kochbuch", "start_url": "./", "display": "standalone", "background_color": "#fbf7f6", "theme_color": "#77191b", "icons": [{"src": "icon512.png", "sizes": "512x512", "type": "image/png"}]}
