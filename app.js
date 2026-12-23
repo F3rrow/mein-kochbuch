@@ -31,16 +31,20 @@ if(n>1&&!matchMedia('(prefers-reduced-motion:reduce)').matches)timer=setInterval
 function detail(r,por){const f=por/r.por,M=(k,l)=>{const m=r.macros.find(x=>x.endsWith(k));return m?`<div><b>${esc(m.split(' ')[0])}</b>${l}</div>`:''};
 $('#m').innerHTML=`<div class="hero"><div class="slides" id="sl" tabindex="0" aria-label="Bilder">${pics(r).map((u,i)=>`<img src="${u}" alt="${esc(r.name)}, Bild ${i+1}">`).join('')}</div><div class="dots" id="dots">${pics(r).map(()=>'<i></i>').join('')}</div><button class="round back" id="back" aria-label="Zurück">←</button><button class="round fav" id="fav" aria-label="Favorit" aria-pressed="${!!store['f'+r.id]}">${store['f'+r.id]?'♥':'♡'}</button></div>
 <div class="sheet"><div class="wrap"><h2>${esc(r.name)}</h2><p class="en">${esc(r.en)} · Vorbereiten ${r.prep} Min · Kochen ${r.cook} Min</p>
-<div class="macros">${M('kcal','kcal')}${M('Protein','Protein (g)')}${M('Kohlenhydrate','Kohlenh. (g)')}${M('Fett','Fett (g)')}</div>${r.intro?`<p>${esc(r.intro)}</p>`:''}
+<div class="macros">${M('kcal','kcal')}${M('Protein','Protein (g)')}${M('Kohlenhydrate','Kohlenh. (g)')}${M('Fett','Fett (g)')}</div>${r.intro?`<p>${esc(r.intro)}</p>`:''}${r.v?'<div id="vid"><button class="cta alt" id="play">▶ Video ansehen</button></div>':''}
 <h3>Zutaten</h3><div class="step"><button id="less" aria-label="Weniger Portionen">−</button><b>${por} Portionen</b><button id="more" aria-label="Mehr Portionen">+</button></div>${r.ing.map((i,k)=>!i.n?'':!i.a&&!i.u&&i.n.startsWith('Für ')?`<p class="d" style="margin:14px 0 0"><b>${esc(i.n)}</b></p>`:`<label class="row"><input type="checkbox" id="z${k}"><span>${line(i,f)}</span></label>`).join('')}
 <button class="cta alt" id="add">${store.cart[r.id]?'✓ Auf der Einkaufsliste':'Auf die Einkaufsliste'}</button>
 <h3>Zubereitung</h3><button class="cta" id="start">Jetzt kochen</button><ol>${r.steps.map(s=>s.sec!==undefined?`<li class="s">${esc(s.sec)}</li>`:`<li><i>${s.no}</i><span>${esc(s.t)}</span></li>`).join('')}</ol>
 ${r.tip?`<h3>Tipp</h3><p style="white-space:pre-line">${esc(r.tip)}</p>`:''}<h3>Meine Notizen</h3><textarea id="note" rows="4" aria-label="Meine Notizen">${esc(store['n'+r.id]||'')}</textarea></div></div>`;
-slides();const re=()=>{const t=scrollY;detail(r,cur);scrollTo(0,t)};cur=por;
+slides();const re=()=>{const t=scrollY,v=$('#vid video');detail(r,cur);if(v)$('#vid').replaceChildren(v);scrollTo(0,t)};
+if($('#play'))$('#play').onclick=()=>{const box=$('#vid'),hint=t=>{let p=box.querySelector('p');if(!p){p=document.createElement('p');p.className='d';p.setAttribute('role','status');box.append(p)}p.textContent=t};
+if(!navigator.onLine)return hint('Videos brauchen Internet.');
+const v=document.createElement('video');v.controls=true;v.playsInline=true;v.src='https://stream.mux.com/'+r.v+'.m3u8';v.poster=r.img;v.style.cssText='display:block;width:100%;max-height:75vh;border-radius:18px;background:#000;margin:8px 0';
+v.onerror=()=>hint('Das Video lässt sich gerade nicht abspielen. Prüfe dein Internet.');box.replaceChildren(v);v.play().catch(()=>{})};cur=por;
 $('#back').onclick=()=>go('');$('#fav').onclick=()=>{store['f'+r.id]=!store['f'+r.id];save();re()};
 $('#less').onclick=()=>{cur=Math.max(1,por-1);if(store.cart[r.id]){store.cart[r.id]=cur;save()}re()};$('#more').onclick=()=>{cur=por+1;if(store.cart[r.id]){store.cart[r.id]=cur;save()}re()};
 $('#add').onclick=()=>{if(store.cart[r.id])delete store.cart[r.id];else store.cart[r.id]=por;save();re()};
-$('#note').oninput=e=>{store['n'+r.id]=e.target.value;save()};$('#start').onclick=()=>cook(r,f,0)}
+$('#note').oninput=e=>{store['n'+r.id]=e.target.value;save()};$('#start').onclick=()=>{$('#vid video')?.pause();cook(r,f,0)}}
 function cook(r,f,k){const S=r.steps.filter(s=>s.sec===undefined),s=S[k],c=$('#cook');c.style.display='flex';
 c.innerHTML=`<div class="sub"><span>Schritt ${k+1} von ${S.length}${s.part?' · '+esc(s.part):''}</span><button id="x">Schließen ✕</button></div><div class="bar">${S.map((_,i)=>`<i class="${i<=k?'on':''}"></i>`).join('')}</div><div class="body"><h3 style="margin:0">${esc(r.name)}</h3><p class="big">${esc(s.t)}</p>${s.ids.map(id=>r.ing.find(i=>i.id==id)).filter(Boolean).map(i=>`<div class="row"><span>${line(i,f)}</span></div>`).join('')}</div><div class="nav"><button class="cta alt" id="a" ${k?'':'disabled'}>Zurück</button><button class="cta" id="b">${k<S.length-1?'Weiter':'Fertig'}</button></div>`;
 const close=()=>c.style.display='none',next=()=>k<S.length-1?cook(r,f,k+1):close(),prev=()=>k&&cook(r,f,k-1);
