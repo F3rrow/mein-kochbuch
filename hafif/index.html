@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Hafif Kochbuch</title>
-<meta name="claude:search" content="Deutsche Rezept-App mit 31 leichten, türkisch geprägten Familiengerichten voller Hülsenfrüchte. Man sucht und filtert Gerichte, sieht Kalorien, Eiweiß, Fett, Kohlenhydrate und Ballaststoffe je Portion, kocht Schritt für Schritt und sammelt Zutaten auf einem Einkaufszettel. Gemalte Gerichte auf İznik-Tellern in Kobalt, Türkis und Korallenrot.">
+<meta name="claude:search" content="Deutsche Rezept-App mit 31 leichten, türkisch geprägten Familiengerichten voller Hülsenfrüchte. Man sucht und filtert Gerichte, sieht Kalorien, Eiweiß, Fett, Kohlenhydrate und Ballaststoffe je Portion, kocht Schritt für Schritt und sammelt Zutaten auf einem Einkaufszettel. Im Reiter Training wählt man Körperpartie, Geräte wie Kettlebell, Hanteln oder Rudergerät und Dauer und bekommt einen geführten Trainingsplan mit Pausenuhr und Verlauf. Gemalte Gerichte auf İznik-Tellern in Kobalt, Türkis und Korallenrot.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#1d3f94">
@@ -19,7 +19,8 @@
 <nav aria-label="Hauptmenü">
   <a href="#rezepte">Rezepte</a>
   <a href="#favoriten">Favoriten</a>
-  <a href="#einkauf">Einkaufszettel <span id="zahl" hidden></span></a>
+  <a href="#einkauf"><span>Einkauf<span class="lang">szettel</span></span> <span id="zahl" hidden></span></a>
+  <a href="#training">Training</a>
 </nav>
 <main id="m"></main>
 <dialog id="koch" aria-label="Kochmodus"></dialog>
@@ -28,6 +29,9 @@
 <script src="recipes.js"></script>
 <script src="calc.js"></script>
 <script src="plate.js"></script>
+<script src="uebungen.js"></script>
+<script src="plan.js"></script>
+<script src="training.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -6,7 +6,7 @@ for (const r of RECIPES) { r.nw = naehrwerte(r.z, FOODS); r.fw = naehrwerte(r.fa
 const rund = x => Math.round(x);
 
 /* ---------- Speicher: sofort im Browser, dazu im privaten Datenspeicher des Artifacts, falls vorhanden ---------- */
-const LEER = () => ({ korb: {}, fertig: {}, fav: {}, eigen: [], por: 4, t: 0 });
+const LEER = () => ({ korb: {}, fertig: {}, fav: {}, eigen: [], por: 4, tr: { wahl: {}, log: [], gew: {} }, t: 0 });
 let st = LEER(), doc = null, bereit = false, laeuft = false, offen = false;
 try { st = { ...st, ...JSON.parse(localStorage.hafif || '{}') }; } catch {}
 const lokal = () => { try { localStorage.hafif = JSON.stringify(st); } catch {} };
@@ -173,6 +173,7 @@ let wach = null;
 const wachHalten = async () => { try { if ($('#koch').open && !wach) { wach = await navigator.wakeLock.request('screen'); wach.onrelease = () => wach = null; } } catch {} };
 const kochen = (r, i) => {
   const d = $('#koch'), ende = i === r.s.length - 1;
+  d.setAttribute('aria-label', 'Kochmodus');
   d.innerHTML = `<div class="kochen"><header><span>Schritt ${i + 1} von ${r.s.length}</span><button class="k zwei" id="zu">Beenden</button></header><div class="fort">${r.s.map((_, j) => `<i class="${j <= i ? 'an' : ''}"></i>`).join('')}</div>
     <div class="gross" tabindex="0" aria-live="polite">${esc(r.s[i])}</div><footer><button class="k zwei" id="rueck" ${i ? '' : 'disabled'}>Zurück</button><button class="k" id="vor">${ende ? 'Fertig' : 'Weiter'}</button></footer></div>`;
   const zu = () => d.close(), vor = () => ende ? zu() : kochen(r, i + 1), rueck = () => i && kochen(r, i - 1);
@@ -208,14 +209,16 @@ const einkauf = () => {
   };
 };
 
+const training = Training({ zustand: () => st, save, esc, toast, neu: b => route(b), wachHalten, wachEnde: () => wach?.release() });
+
 /* ---------- Navigation ---------- */
 let war = '';
 const route = bleib => {
   const h = location.hash.slice(1) || 'rezepte', r = h.startsWith('r-') && byId[h.slice(2)], y = scrollY;
-  const seite = r ? '' : h === 'einkauf' || h === 'favoriten' ? h : 'rezepte';
+  const seite = r ? '' : ['einkauf', 'favoriten', 'training'].includes(h) ? h : 'rezepte';
   if (!bleib && $('#koch').open) $('#koch').close();
   document.querySelectorAll('nav a').forEach(a => a.getAttribute('href') === '#' + (seite || 'x') ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  if (r) rezept(r); else if (seite === 'einkauf') einkauf(); else liste(seite === 'favoriten');
+  if (r) rezept(r); else if (seite === 'einkauf') einkauf(); else if (seite === 'training') training(); else liste(seite === 'favoriten');
   scrollTo(0, bleib === true ? y : seite === 'rezepte' && war.startsWith('r-') ? scrollY0 : 0);
   war = h;
 };

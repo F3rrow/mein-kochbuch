@@ -95,12 +95,36 @@ dialog{border:0;padding:0;width:100%;max-width:none;height:100dvh;max-height:non
 .kochen header,.kochen footer{display:flex;justify-content:space-between;align-items:center;gap:10px}.kochen footer .k{flex:1}
 .fort{display:flex;gap:4px;margin:10px 0 24px}.fort i{flex:1;height:6px;border-radius:3px;background:var(--linie)}.fort i.an{background:var(--kobalt)}
 .kochen .gross{flex:1;overflow:auto;font-size:clamp(25px,4.4vw,34px);line-height:1.35}
-#toast{position:fixed;z-index:4;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;align-items:center;gap:14px;width:max-content;max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 18px;font-weight:700}#toast:empty{display:none}#toast button{text-decoration:underline;min-height:32px}
+/* Training */
+.training h1{margin-bottom:18px}.frage{padding-top:14px}.frage>.leise{margin-top:16px;max-width:62ch}.frage>.k{margin-top:22px;min-width:200px}#fragetext:focus{outline:0}
+.antwort{display:flex;justify-content:space-between;align-items:center;gap:14px;width:100%;max-width:760px;min-height:60px;padding:8px 0;border-bottom:1px solid var(--linie);text-align:left}.antwort small{display:block;font-size:15px;color:var(--leise)}.aendern{flex:none;font-weight:700;color:var(--kobalt)}
+.wahl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr));gap:10px;margin-top:16px;max-width:760px}
+.wahl button{min-height:56px;padding:8px 14px;border-radius:14px;background:var(--flaeche);font-weight:700;display:flex;align-items:center;gap:12px;text-align:left}.wahl button svg{width:34px;flex:none}
+.wahl button[aria-pressed=true]{background:var(--kobalt);color:var(--auf)}
+.zeit{grid-template-columns:repeat(5,minmax(0,1fr));max-width:560px}.zeit button{flex-direction:column;gap:0;justify-content:center;padding:10px 2px;font-size:16px}.zeit b{font-size:28px;font-weight:900;line-height:1}
+.partie{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;max-width:760px;align-items:center}.partie .wahl{grid-template-columns:minmax(0,1fr);gap:8px}.partie .wahl button{min-height:48px}
+.figur{fill:none;stroke:var(--linie);color:var(--linie);stroke-linecap:round;stroke-linejoin:round}.figur circle{fill:var(--linie);stroke:none}.figur path{transition:stroke .2s}.figur .an{stroke:var(--f);color:var(--f)}
+.kopf.tr{background:#1d3f94}.kopf.tr .w{min-height:0;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}.kopf.tr h1{font-size:clamp(32px,5vw,50px);font-weight:900;margin-bottom:8px}.kopf .figur{--linie:#4c6cbc;--f:#ff9d86;max-width:300px;margin-inline:auto;padding-block:18px}
+.planung{display:grid;gap:36px;padding-top:12px}.planung aside h3{margin:18px 0 4px}.planung aside,.planung .block>p{max-width:62ch}.planung aside{padding-top:22px}
+.block{padding-top:22px}.block h2{margin-bottom:4px}.hinweis{background:var(--flaeche);border-radius:14px;padding:14px 16px;margin-top:20px}
+.uebungen{list-style:none;padding:0;margin:8px 0 0}.uebungen>li{border-bottom:1px solid var(--linie);padding:12px 0 2px}.uebungen details{margin:0 0 0 56px}
+.ueb{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center}.ueb svg{width:40px;color:var(--kobalt)}.ueb p{line-height:1.3}.tausch{min-height:44px;padding:0 4px;font-weight:700;color:var(--kobalt)}
+.punkte{margin:0;padding-left:22px}.punkte li{padding:3px 0}.punkte+.quelle{display:inline-flex;align-items:center;min-height:44px}
+.stil{margin:8px 0 10px;padding:3px 0}
+.verlauf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:36px 56px;padding-top:48px}
+.saetze{margin:14px 0}.saetze div{display:grid;grid-template-columns:118px minmax(0,1fr) 40px;gap:10px;align-items:center;min-height:34px}.saetze dd{margin:0;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}.saetze dd:nth-child(2){height:14px;border-radius:4px;background:var(--flaeche);overflow:hidden}.saetze i{display:block;height:100%;background:var(--kobalt);border-radius:4px}
+.einheiten{list-style:none;padding:0;margin:8px 0 0}.einheiten li{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--linie)}.einheiten small{display:block;font-size:15px;color:var(--leise)}
+.kochen.tr .gross{font-size:19px;line-height:1.4}.kochen.tr h2{font-size:clamp(30px,7vw,42px);margin-bottom:8px}.kochen.tr .fort{gap:2px;margin-bottom:18px}.kochen.tr .punkte{margin-top:18px}
+.uhr{font-size:clamp(72px,24vw,150px);font-weight:900;line-height:1.1;text-align:center;font-variant-numeric:tabular-nums}.mitte{text-align:center;font-weight:700;margin-bottom:12px}.mittig{justify-content:center;margin:0 0 20px}
+.stellen{display:flex;flex-wrap:wrap;gap:16px 34px;margin-top:20px}.stell label{display:block;font-size:16px;font-weight:700;margin-bottom:4px}.stell div{display:flex;align-items:center;gap:6px}.stell button{width:52px;height:52px;border-radius:50%;background:var(--flaeche);font-size:26px;font-weight:700}.stell input{width:84px;height:52px;text-align:center;font-size:28px;font-weight:900;border:2px solid var(--linie);border-radius:12px;background:var(--bg)}
+@media(min-width:900px){.planung{grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:64px}}
+
+#toast{position:fixed;z-index:4;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;align-items:center;gap:14px;width:max-content;max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 18px;font-weight:700}#toast:empty{display:none}#toast button{flex:none;text-decoration:underline;min-height:32px}
 
 @media(min-width:760px){
   nav{position:sticky;inset:0 0 auto;justify-content:center;border:0;border-bottom:1px solid var(--linie);padding:6px}nav a{flex:none;padding-inline:22px}
   body{padding-bottom:40px}#toast{bottom:28px}
   .gitter{grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:34px 22px}.kopf .w{min-height:380px}
 }
-@media(max-width:480px){.suche{grid-template-columns:minmax(0,1fr)}nav{padding-inline:6px}nav a{flex:1 1 auto;padding-inline:8px}.kopf .w{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}.kopf .reihe .k{width:100%}.werte div:not(.kcal) b{font-size:23px}}
+@media(max-width:480px){.suche{grid-template-columns:minmax(0,1fr)}nav{padding-inline:6px}nav a{flex:1 1 auto;padding-inline:6px}.lang{display:none}.kopf.tr .w{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}.ueb{grid-template-columns:36px minmax(0,1fr) auto}.ueb svg{width:34px}.uebungen details{margin-left:48px}.kopf .w{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}.kopf .reihe .k{width:100%}.werte div:not(.kcal) b{font-size:23px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

@@ -1,5 +1,5 @@
 // Bei jeder Änderung an der App die Nummer erhöhen, sonst sehen Geräte die alte Fassung.
-const C = 'hafif-2', F = ['./', 'index.html', 'style.css', 'foods.js', 'recipes.js', 'calc.js', 'plate.js', 'app.js', 'manifest.json', 'icon-192.png', 'icon-512.png',
+const C = 'hafif-3', F = ['./', 'index.html', 'style.css', 'foods.js', 'recipes.js', 'calc.js', 'plate.js', 'uebungen.js', 'plan.js', 'training.js', 'app.js', 'manifest.json', 'icon-192.png', 'icon-512.png',
   ...[400, 700, 900].flatMap(w => ['latin', 'latin-ext'].map(s => `fonts/alegreya-sans-${s}-${w}-normal.woff2`))];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(F.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 // Nur eigene Zwischenspeicher löschen: Die Kochbuch-App im Hauptordner nutzt dieselbe Adresse.
