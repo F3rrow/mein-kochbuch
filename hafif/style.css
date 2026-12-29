@@ -78,7 +78,7 @@ table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:ta
 .haken{display:flex;align-items:center;gap:12px;min-height:44px;margin-top:8px;font-weight:700;cursor:pointer}
 input[type=checkbox]{appearance:none;flex:none;width:28px;height:28px;margin:0;border:2px solid var(--leise);border-radius:8px;display:grid;place-items:center;cursor:pointer}input[type=checkbox]:checked{background:var(--kobalt);border-color:var(--kobalt)}input[type=checkbox]:checked::after{content:'';width:7px;height:14px;border:solid var(--auf);border-width:0 3px 3px 0;transform:translateY(-2px) rotate(45deg)}
 .schritte{padding:0;margin:14px 0 0;list-style:none;counter-reset:s}.schritte li{counter-increment:s;display:grid;grid-template-columns:34px minmax(0,1fr);padding:12px 0;max-width:62ch}.schritte li::before{content:counter(s);font-weight:900;font-size:25px;line-height:1;color:var(--kobalt)}
-.tipp{margin-top:24px;max-width:62ch}.tipp h3{margin-bottom:4px}
+.tipp{margin-top:24px;max-width:62ch}.quelle{text-decoration:underline;font-weight:700}.tipp h3{margin-bottom:4px}
 
 /* Einkaufszettel */
 .seite{padding-top:calc(28px + env(safe-area-inset-top,0px))}

@@ -88,7 +88,7 @@ const umschalten = (id, fam = true) => {
 };
 
 /* ---------- Übersicht ---------- */
-const FILTER = { 'Bis 20 Minuten': r => r.min <= 20, 'Kinder-Liebling': r => r.tags.includes('Kinder-Liebling'), 'Vegetarisch': r => r.tags.includes('Vegetarisch'), 'Ein Topf': r => r.tags.includes('Ein Topf'), 'Meal-Prep': r => r.tags.includes('Meal-Prep') };
+const FILTER = { 'Aus deinen Reels': r => r.tags.includes('Aus deinen Reels'), 'Bis 20 Minuten': r => r.min <= 20, 'Kinder-Liebling': r => r.tags.includes('Kinder-Liebling'), 'Vegetarisch': r => r.tags.includes('Vegetarisch'), 'Ein Topf': r => r.tags.includes('Ein Topf'), 'Meal-Prep': r => r.tags.includes('Meal-Prep') };
 for (const a of new Set(RECIPES.map(r => r.art))) FILTER[a] = r => r.art === a;
 const SORT = { b: ['Meiste Ballaststoffe', (a, b) => b.nw.b - a.nw.b], k: ['Wenigste Kalorien', (a, b) => a.nw.kcal - b.nw.kcal], p: ['Meistes Eiweiß', (a, b) => b.nw.p - a.nw.p], t: ['Am schnellsten', (a, b) => a.min - b.min], n: ['Name', (a, b) => a.n.localeCompare(b.n, 'de')] };
 let q = '', filter = '', sort = 'b', scrollY0 = 0;
@@ -156,6 +156,7 @@ const rezept = r => {
     <ol class="schritte">${r.s.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
     <section class="tipp"><h3>Für mehr Umami</h3><p>${esc(r.umami)}</p></section>
     <section class="tipp"><h3>Mit Kindern</h3><p>${esc(r.kind)}</p></section>
+    ${r.quelle ? `<p class="tipp leise">${esc(r.quelle[2])} <a class="quelle" href="${esc(r.quelle[1])}" target="_blank" rel="noopener">@${esc(r.quelle[0])}</a> auf Instagram</p>` : ''}
   </div></div>`;
   $('#fav').onclick = () => { if (st.fav[r.id]) delete st.fav[r.id]; else st.fav[r.id] = true; save(); route(true); $('#fav').focus(); };
   $('#korb').onclick = () => { umschalten(r.id, $('#fam').checked); route(true); $('#korb').focus(); };
