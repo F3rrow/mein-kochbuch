@@ -4,7 +4,7 @@ let n = 0, fehler = {}, kurz = 0; const err = (m, x) => { (fehler[m] ??= []).pus
 const ids = new Set(); for (const u of UEBUNGEN) { if (ids.has(u.id)) err('doppelt', u.id); ids.add(u.id); if (!u.w === !u.sek) err('Umfang', u.id); if ([...u.p, ...u.s].some(m => !MUSKEL_TEIL[m]) || u.g.some(g => !GERAETE[g]) || u.wie.length !== 3) err('Daten', u.id); }
 const teilm = (L, i) => L.filter((_, j) => i >> j & 1), T = Object.keys(TEILE).slice(1), G = Object.keys(GERAETE);
 const wahl = [['ganz'], ...Array.from({ length: 63 }, (_, i) => teilm(T, i + 1))];
-for (let gi = 1; gi < 64; gi++) for (const teile of wahl) for (const dauer of [15, 20, 30, 45, 60]) for (const stufe of [1, 2]) {
+for (let lauf = 0; lauf < 4; lauf++) for (let gi = 1; gi < 64; gi++) for (const teile of wahl) for (const dauer of [15, 20, 30, 45, 60]) for (const stufe of [1, 2]) {
   const geraete = teilm(G, gi); if (geraete.length === 1 && geraete[0] === 'bank') continue;
   const seed = n++, p = bauePlan({ teile, geraete, dauer, stufe, seed }, UEBUNGEN, MUSKEL_TEIL), wo = [teile, geraete, dauer, stufe, seed, p.min].join('|'), ue = p.bloecke.flatMap(b => b.ue);
   if (p.min > dauer + 1) err('zu lang', wo);
@@ -15,6 +15,7 @@ for (let gi = 1; gi < 64; gi++) for (const teile of wahl) for (const dauer of [1
   for (const u of ue) { if (!da.includes(u.t)) err('falsche Partie', wo); if (u.stufe > stufe) err('zu schwer', wo); if (u.geraet !== 'kg' && !geraete.includes(u.geraet)) err('Gerät fehlt', wo + u.id); if (u.bank && !geraete.includes('bank')) err('Bank fehlt', wo); }
   for (const b of p.bloecke) { if (b.runden < 2 || b.runden > 4) err('Runden', wo); if (b.ue[1] && !passen(...b.ue)) err('Paar überlappt', wo); if (b.ue[1] && b.ue.every(u => u.geraet === 'lh')) err('Zwei Langhantelübungen im Paar', wo); }
   for (const t of da) if (p.saetze[t] > MAX_SAETZE) err('zu viele Sätze', wo);
+  if (teile[0] === 'ganz' && dauer >= 30 && ue.length) for (const t of ['beine', 'ruecken', 'brust']) if (!ue.some(u => u.t === t)) err('Ganzkörper unvollständig', wo);
   if (da.length <= 3 && dauer >= 30 && ue.length) for (const t of da) if (!ue.some(u => u.t === t)) err('Partie fehlt', wo);
   if (p.rudern.some(x => x[1] > 1205)) err('Rudern zu lang am Stück', wo);
   if (ue.length && n % 7 === 0) { for (let i = 0; i < 6; i++) tausche(p, 0, i % p.bloecke[0].ue.length, UEBUNGEN); const b0 = p.bloecke[0].ue; if (b0[1] && geraete.some(x => 'kb kh'.includes(x)) && b0.every(u => u.geraet === 'lh')) err('Tausch: zwei Langhantelübungen', wo); const e2 = p.bloecke.flatMap(b => b.ue.map(u => u.id)); if (new Set(e2).size !== e2.length) err('Tausch doppelt', wo); }

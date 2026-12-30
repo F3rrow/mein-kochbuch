@@ -3,7 +3,7 @@
    höchstens 10 gewichtete Sätze je Partie und Einheit. Die Quellen stehen in training.js. */
 const PAUSE_PAAR = 75, PAUSE_EINZEL = 90, WECHSEL = 15, UMBAU = 45, MAX_SAETZE = 10;
 const MUSTER = { beine: ['knie', 'huefte', 'einbein', 'huefte', 'waden'], brust: ['druck', 'fly', 'druck'], ruecken: ['zug', 'lat', 'zug'], schultern: ['ueber', 'seit', 'hinten'], arme: ['biz', 'tri', 'biz', 'tri'], rumpf: ['stab', 'anti', 'trag'] };
-const GANZ = [['beine', 'knie'], ['ruecken', 'zug'], ['beine', 'huefte'], ['brust', 'druck'], ['beine', 'einbein'], ['schultern', 'ueber'], ['arme', 'biz'], ['rumpf', 'stab'], ['arme', 'tri'], ['rumpf', 'trag']];
+const GANZ = [['beine', 'knie'], ['ruecken', 'zug'], ['brust', 'druck'], ['beine', 'huefte'], ['beine', 'einbein'], ['schultern', 'ueber'], ['arme', 'biz'], ['rumpf', 'stab'], ['arme', 'tri'], ['rumpf', 'trag']];
 const ORDNUNG = ['beine', 'ruecken', 'brust', 'schultern', 'arme', 'rumpf'];
 const wuerfel = seed => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
@@ -59,20 +59,24 @@ const bauePlan = ({ teile, geraete, dauer, stufe = 1, stil = '', seed = 1 }, UEB
   const plaetze = ganz ? GANZ.slice() : Array.from({ length: 5 }, (_, i) => ziel.map(t => [t, MUSTER[t][i % MUSTER[t].length]])).flat();
   // Partner einer Langhantelübung bekommt ein anderes Gerät, sonst müsste jede Runde umgebaut werden
   const hole = ([t, m], g) => { const L = kandidaten(UEB, t, m, g, stufe, weg); if (!L.length) return null; return { ...waehle(L, g, stufe, rnd, !bloecke.some(b => b.ue.some(u => u.t === t))), platz: [t, m] }; };
-  const basis = dauer >= 30 ? 3 : 2;
+  const basis = dauer >= 30 ? 3 : 2, pflicht = ganz ? ['beine', 'ruecken', 'brust'] : ziel, fehlt = t => !bloecke.some(x => x.ue.some(u => u.t === t));
   while (plaetze.length && !nurRudern) {
     const a = hole(plaetze.shift(), g), gb = a?.geraet === 'lh' ? g.filter(x => x !== 'lh') : g, nurLh = !gb.some(x => x !== 'bank'); if (!a) continue; weg.add(a.id);
-    let b = null;
-    for (let i = 0; i < Math.min(4, plaetze.length) && !b; i++) { const x = nurLh && plaetze[i][0] !== 'rumpf' ? null : hole(plaetze[i], gb); if (x && passen(a, x)) { b = x; plaetze.splice(i, 1); weg.add(x.id); } }
+    let b = null, platzB = null;
+    for (let i = 0; i < Math.min(4, plaetze.length) && !b; i++) { const x = nurLh && plaetze[i][0] !== 'rumpf' ? null : hole(plaetze[i], gb); if (x && passen(a, x)) { b = x; platzB = plaetze[i]; plaetze.splice(i, 1); weg.add(x.id); } }
     let fertig = false;
     for (const ue of b ? [[a, b], [a]] : [[a]]) {
       const bl = { ue, runden: basis, pause: ue.length < 2 ? PAUSE_EINZEL : dauer <= 15 ? 60 : PAUSE_PAAR };
-      // Fehlt noch eine Partie und die Zeit ist knapp, geben frühere Blöcke eine Runde ab
-      if (!ganz && !bloecke.some(x => x.ue.some(u => u.t === a.t))) for (const x of [...bloecke].reverse()) if (UMBAU + rundenDauer(bl) * 2 > rest && x.runden > 2) { x.runden--; rest += rundenDauer(x); zaehle(x.ue, -1); }
+      // Fehlt noch eine Partie und die Zeit ist knapp, geben frühere Blöcke Runden ab, notfalls das Rudern Minuten
+      if (pflicht.includes(a.t) && fehlt(a.t)) {
+        const knapp = () => UMBAU + rundenDauer(bl) * 2 > rest;
+        for (const x of [...bloecke].reverse()) if (knapp() && x.runden > 2) { x.runden--; rest += rundenDauer(x); zaehle(x.ue, -1); }
+        while (ue.length < 2 && knapp() && rmin > 4) { rmin--; rest += 60; }
+      }
       while (bl.runden > 1 && (UMBAU + rundenDauer(bl) * bl.runden > rest || !frei(ue, bl.runden))) bl.runden--;
-      if (bl.runden > 1) { bloecke.push(bl); rest -= UMBAU + rundenDauer(bl) * bl.runden; zaehle(ue, bl.runden); fertig = true; break; }
+      if (bl.runden > 1) { bloecke.push(bl); rest -= UMBAU + rundenDauer(bl) * bl.runden; zaehle(ue, bl.runden); fertig = true; if (b && ue.length < 2) { weg.delete(b.id); plaetze.unshift(platzB); } break; }
     }
-    if (!fertig) { weg.delete(a.id); if (b) weg.delete(b.id); if (rest < 240 && (ganz || ziel.every(t => bloecke.some(x => x.ue.some(u => u.t === t))))) break; }
+    if (!fertig) { weg.delete(a.id); if (b) weg.delete(b.id); if (rest < 240 && !pflicht.some(fehlt)) break; }
   }
   for (let r = 0; r < 2; r++) for (const bl of bloecke) if (bl.runden < 4 && rundenDauer(bl) <= rest && frei(bl.ue, 1)) { bl.runden++; rest -= rundenDauer(bl); zaehle(bl.ue, 1); }
   if (rud && !nurRudern && rest >= 60) { const plus = Math.floor(rest / 60); if (rmin + plus >= 4) { rmin += plus; rest -= plus * 60; } }
