@@ -12,7 +12,7 @@ const pauseVon = b => b.pause || (b.ue.length > 1 ? PAUSE_PAAR : PAUSE_EINZEL);
 const rundenDauer = b => satzDauer(b.ue[0]) + (b.ue[1] ? WECHSEL + satzDauer(b.ue[1]) : 0) + pauseVon(b);
 /* Sätze je Partie: Zielmuskel zählt 1, mitarbeitender Muskel 0,5 */
 const satzWert = (u, teilVon) => { const o = {}; for (const m of u.s) o[teilVon[m]] = .5; for (const m of u.p) o[teilVon[m]] = 1; return o; };
-const passen = (a, b) => !a.p.some(m => b.p.includes(m) || b.s.includes(m)) && !b.p.some(m => a.s.includes(m));
+const passen = (a, b) => !(a.bank && b.bank) && !a.p.some(m => b.p.includes(m) || b.s.includes(m)) && !b.p.some(m => a.s.includes(m));
 
 const verfuegbar = (u, g, stufe) => u.stufe <= stufe && (!u.bank || g.includes('bank')) && u.g.some(x => g.includes(x));
 const kandidaten = (alle, t, m, g, stufe, weg) => {
@@ -23,7 +23,7 @@ const kandidaten = (alle, t, m, g, stufe, weg) => {
   return [];
 };
 const waehle = (L, g, stufe, rnd, frueh) => {
-  const punkte = u => (u.grund && frueh ? 2 : 0) + (u.stufe === stufe ? .6 : 0) + rnd() * 1.6;
+  const punkte = u => (u.grund && frueh ? 2 : 0) + (u.stufe === stufe ? .6 : 0) - (u.boden && g.includes('bank') ? 4 : 0) + rnd() * 1.6;
   const u = L.map(u => [punkte(u), u]).sort((a, b) => b[0] - a[0])[0][1];
   const G = u.g.filter(x => g.includes(x)), last = G.filter(x => x !== 'kg'), W = last.length ? last : G.length ? G : ['kg'];
   return { ...u, geraet: W[Math.floor(rnd() * W.length)] };
@@ -57,12 +57,13 @@ const bauePlan = ({ teile, geraete, dauer, stufe = 1, stil = '', seed = 1 }, UEB
 
   // Reihenfolge der Plätze: Ganzkörper nach Vorlage, sonst reihum durch die gewählten Partien
   const plaetze = ganz ? GANZ.slice() : Array.from({ length: 5 }, (_, i) => ziel.map(t => [t, MUSTER[t][i % MUSTER[t].length]])).flat();
-  const hole = ([t, m]) => { const L = kandidaten(UEB, t, m, g, stufe, weg); if (!L.length) return null; return { ...waehle(L, g, stufe, rnd, !bloecke.some(b => b.ue.some(u => u.t === t))), platz: [t, m] }; };
+  // Partner einer Langhantelübung bekommt ein anderes Gerät, sonst müsste jede Runde umgebaut werden
+  const hole = ([t, m], g) => { const L = kandidaten(UEB, t, m, g, stufe, weg); if (!L.length) return null; return { ...waehle(L, g, stufe, rnd, !bloecke.some(b => b.ue.some(u => u.t === t))), platz: [t, m] }; };
   const basis = dauer >= 30 ? 3 : 2;
   while (plaetze.length && !nurRudern) {
-    const a = hole(plaetze.shift()); if (!a) continue; weg.add(a.id);
+    const a = hole(plaetze.shift(), g), gb = a?.geraet === 'lh' ? g.filter(x => x !== 'lh') : g, nurLh = !gb.some(x => x !== 'bank'); if (!a) continue; weg.add(a.id);
     let b = null;
-    for (let i = 0; i < Math.min(4, plaetze.length) && !b; i++) { const x = hole(plaetze[i]); if (x && passen(a, x)) { b = x; plaetze.splice(i, 1); weg.add(x.id); } }
+    for (let i = 0; i < Math.min(4, plaetze.length) && !b; i++) { const x = nurLh && plaetze[i][0] !== 'rumpf' ? null : hole(plaetze[i], gb); if (x && passen(a, x)) { b = x; plaetze.splice(i, 1); weg.add(x.id); } }
     let fertig = false;
     for (const ue of b ? [[a, b], [a]] : [[a]]) {
       const bl = { ue, runden: basis, pause: ue.length < 2 ? PAUSE_EINZEL : dauer <= 15 ? 60 : PAUSE_PAAR };
@@ -83,7 +84,8 @@ const bauePlan = ({ teile, geraete, dauer, stufe = 1, stil = '', seed = 1 }, UEB
 /* Eine Übung gegen eine andere für denselben Platz tauschen */
 const tausche = (plan, bi, ui, UEB) => {
   const bl = plan.bloecke[bi], alt = bl.ue[ui], partner = bl.ue[1 - ui], drin = new Set(plan.bloecke.flatMap(b => b.ue.map(u => u.id)));
-  const gew = plan.geraete.filter(x => x !== 'rud' && x !== 'bank'), g = gew.length ? plan.geraete.filter(x => x !== 'rud') : ['kg'];
+  const gew = plan.geraete.filter(x => x !== 'rud' && x !== 'bank'); let g = gew.length ? plan.geraete.filter(x => x !== 'rud') : ['kg'];
+  if (partner?.geraet === 'lh' && g.some(x => x !== 'lh' && x !== 'bank')) g = g.filter(x => x !== 'lh');
   const suche = ger => UEB.filter(u => u.t === alt.t && (u.t !== 'arme' || u.m === alt.m) && !drin.has(u.id) && verfuegbar(u, ger, plan.stufe) && (!partner || passen(u, partner)));
   let L = suche(alt.t === 'rumpf' ? [...g, 'kg'] : g); if (!L.length) L = suche([...g, 'kg']); // ohne Gerät nur, wenn sonst nichts passt
   if (!L.length) return null;

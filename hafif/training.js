@@ -66,7 +66,7 @@ const Training = ({ zustand, save, esc, toast, neu, wachHalten, wachEnde }) => {
     return L.length ? `Am wenigsten dran waren in den letzten 7 Tagen: ${und(L.map(t => TEILE[t]))}.` : 'Alle Partien haben ihre 10 Sätze in den letzten 7 Tagen. Ein Ruhetag oder lockeres Rudern reicht.';
   };
   const fragen = () => {
-    w ??= { teile: [], geraete: ['kb', 'kh', 'rud'], dauer: 30, stufe: 1, ...tr().wahl };
+    w ??= { teile: [], geraete: ['kb', 'kh', 'lh', 'bank', 'rud'], dauer: 30, stufe: 1, ...tr().wahl };
     const knopf = (art, k, an, inhalt) => `<button data-${art}="${k}" aria-pressed="${an}">${inhalt}</button>`;
     const inhalt = [
       () => `<div class="partie"><div class="wahl">${Object.entries(TEILE).map(([k, n]) => knopf('teil', k, w.teile.includes(k), n)).join('')}</div>${figur(w.teile)}</div>`,
