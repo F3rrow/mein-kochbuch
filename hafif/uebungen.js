@@ -1,8 +1,8 @@
 /* Übungen fürs Home-Gym.
    t: Körperpartie, m: Bewegungsmuster, g: Geräte (eines davon genügt), bank: Bank nötig, boden: mit Bank nur zweite Wahl,
    p / s: Muskeln, die voll bzw. halb zählen, w: Wiederholungsbereich, sek: statt dessen Haltezeit,
-   seite: je Seite, stufe: 2 = erst mit Erfahrung, grund: Mehrgelenksübung */
-const GERAETE = { kb: 'Kettlebell', kh: 'Kurzhanteln', lh: 'Langhantel', bank: 'Bank', rud: 'Rudergerät', kg: 'Ohne Gerät' };
+   seite: je Seite, stufe: 2 = erst mit Erfahrung, grund: Mehrgelenksübung, dauer: Sekunden je Satz, falls untypisch */
+const GERAETE = { kb: 'Kettlebell', kh: 'Kurzhanteln', lh: 'Langhantel', bank: 'Bank', kz: 'Klimmzugstange', rud: 'Rudergerät', box: 'Boxsack', kg: 'Ohne Gerät' };
 const TEILE = { ganz: 'Ganzkörper', beine: 'Beine', brust: 'Brust', ruecken: 'Rücken', schultern: 'Schultern', arme: 'Arme', rumpf: 'Rumpf' };
 const MUSKEL_TEIL = { quad: 'beine', ham: 'beine', po: 'beine', wade: 'beine', brust: 'brust', ruecken: 'ruecken', schulter: 'schultern', biz: 'arme', tri: 'arme', rumpf: 'rumpf' };
 const U = (id, n, t, m, g, p, s, x, wie) => ({ id, n, t, m, g: g.split(' '), p: p.split(' '), s: s ? s.split(' ') : [], stufe: 1, ...x, wie });
@@ -36,6 +36,9 @@ const UEBUNGEN = [
   U('rudern2', 'Vorgebeugtes Rudern', 'ruecken', 'zug', 'lh kh kb', 'ruecken', 'biz schulter rumpf', { w: [8, 12], grund: 1 }, ['Hüfte nach hinten, Oberkörper weit vorgebeugt, Rücken gerade.', 'Gewicht zum Bauchnabel ziehen.', 'Kein Schwung aus dem Rücken.']),
   U('brustrudern', 'Brustgestütztes Rudern', 'ruecken', 'zug', 'kh', 'ruecken', 'biz schulter', { w: [8, 12], grund: 1, bank: 1 }, ['Lehne auf 30 bis 45 Grad, bäuchlings auflegen.', 'Hanteln zur Hüfte ziehen, Schulterblätter zusammenführen.', 'Die Brust bleibt auf der Bank, das entlastet den unteren Rücken.']),
   U('gorilla', 'Gorilla Row', 'ruecken', 'zug', 'kb', 'ruecken', 'biz rumpf', { w: [6, 10], seite: 1, grund: 1, stufe: 2 }, ['Zwei Kettlebells zwischen den Füßen, tief in die Hüfte.', 'Eine ziehen, die andere in den Boden drücken.', 'Oberkörper dreht sich nicht mit.']),
+  U('negativ', 'Negativer Klimmzug', 'ruecken', 'lat', 'kz', 'ruecken', 'biz', { w: [3, 6], grund: 1, dauer: 45 }, ['Auf eine stabile Kiste oder die Bank steigen, Kinn über die Stange.', 'In etwa fünf Sekunden ablassen, bis die Arme gestreckt sind.', 'Wieder hochsteigen, nicht springen.']),
+  U('klimmzug', 'Klimmzug', 'ruecken', 'lat', 'kz', 'ruecken', 'biz', { w: [3, 10], grund: 1, stufe: 2 }, ['Griff etwas weiter als schulterbreit, Handflächen nach vorn.', 'Erst die Schultern tief ziehen, dann das Kinn über die Stange.', 'Langsam ganz ablassen. Leichter: Band unter die Füße.']),
+  U('chinup', 'Klimmzug im Untergriff', 'ruecken', 'lat', 'kz', 'ruecken biz', '', { w: [3, 10], grund: 1, stufe: 2 }, ['Schulterbreit greifen, Handflächen zu dir.', 'Brust Richtung Stange ziehen, ohne Schwung.', 'Langsam ganz ablassen. Leichter: Band unter die Füße.']),
   U('pullover', 'Überzug', 'ruecken', 'lat', 'kh kb', 'ruecken', 'brust tri', { w: [10, 15] }, ['Rückenlage, Gewicht mit beiden Händen über der Brust.', 'Mit fast gestreckten Armen hinter den Kopf senken.', 'Der untere Rücken bleibt am Boden.']),
   U('renegade', 'Renegade Row', 'ruecken', 'zug', 'kh', 'ruecken rumpf', 'biz', { w: [6, 10], seite: 1, grund: 1, stufe: 2 }, ['Liegestützposition auf zwei eckigen Hanteln, Füße breit.', 'Abwechselnd eine Hantel zur Hüfte ziehen.', 'Das Becken bleibt ruhig.']),
   U('engel', 'Umgekehrter Schneeengel', 'ruecken', 'lat', 'kg', 'ruecken', 'schulter', { w: [10, 15] }, ['Bauchlage, Brust leicht anheben, Blick zum Boden.', 'Gestreckte Arme von der Hüfte bis über den Kopf führen.', 'Langsam und ohne Schwung.']),
@@ -59,8 +62,9 @@ const UEBUNGEN = [
   U('seitstuetz', 'Seitstütz', 'rumpf', 'stab', 'kg', 'rumpf', '', { sek: [15, 40], seite: 1 }, ['Ellbogen unter der Schulter.', 'Hüfte hoch, der Körper bildet eine Linie.', 'Leichter: untere Knie ablegen.']),
   U('deadbug', 'Dead Bug', 'rumpf', 'anti', 'kg', 'rumpf', '', { w: [6, 12], seite: 1 }, ['Rückenlage, Arme nach oben, Knie über der Hüfte.', 'Gegenüberliegenden Arm und Fuß langsam absenken.', 'Der untere Rücken bleibt am Boden.']),
   U('birddog', 'Bird Dog', 'rumpf', 'anti', 'kg', 'rumpf', 'po', { w: [6, 12], seite: 1 }, ['Vierfüßlerstand, Rücken gerade.', 'Gegenüberliegenden Arm und Bein strecken.', 'Zwei Sekunden halten, Hüfte bleibt ruhig.']),
+  U('knieheben', 'Knieheben im Hang', 'rumpf', 'anti', 'kz', 'rumpf', '', { w: [6, 15] }, ['An die Stange hängen, Schultern aktiv nach unten ziehen.', 'Knie zur Brust heben und das Becken einrollen.', 'Langsam senken, nicht schwingen.']),
   U('koffer', 'Koffertragen', 'rumpf', 'trag', 'kb kh', 'rumpf', 'schulter', { sek: [30, 45], seite: 1 }, ['Schweres Gewicht in eine Hand, aufrecht gehen.', 'Nicht zur Seite neigen, kleine Schritte.', 'Wenig Platz? Auf der Stelle marschieren.']),
-  U('getup', 'Turkish Get-up', 'rumpf', 'trag', 'kb', 'rumpf schulter', 'po', { w: [1, 3], seite: 1, stufe: 2, dauer: 90 }, ['Aus der Rückenlage aufstehen, das Gewicht bleibt über der Schulter.', 'Blick auf die Kettlebell, jede Position kurz halten.', 'Zuerst mit einem Schuh auf der Faust üben.']),
+  U('getup', 'Turkish Get-up', 'rumpf', 'trag', 'kb', 'rumpf schulter', 'po', { w: [1, 3], seite: 1, stufe: 2, dauer: 180 }, ['Aus der Rückenlage aufstehen, das Gewicht bleibt über der Schulter.', 'Blick auf die Kettlebell, jede Position kurz halten.', 'Zuerst mit einem Schuh auf der Faust üben.']),
   U('hollow', 'Hollow Hold', 'rumpf', 'stab', 'kg', 'rumpf', '', { sek: [15, 40], stufe: 2 }, ['Rückenlage, unterer Rücken fest am Boden.', 'Schultern und gestreckte Beine leicht anheben.', 'Leichter: Knie anziehen.']),
 ];
 if (typeof module !== 'undefined') module.exports = { GERAETE, TEILE, MUSKEL_TEIL, UEBUNGEN };

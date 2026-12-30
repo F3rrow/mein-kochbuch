@@ -110,7 +110,7 @@ dialog{border:0;padding:0;width:100%;max-width:none;height:100dvh;max-height:non
 .uebungen{list-style:none;padding:0;margin:8px 0 0}.uebungen>li{border-bottom:1px solid var(--linie);padding:12px 0 2px}.uebungen details{margin:0 0 0 56px}
 .ueb{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center}.ueb svg{width:40px;color:var(--kobalt)}.ueb p{line-height:1.3}.tausch{min-height:44px;padding:0 4px;font-weight:700;color:var(--kobalt)}
 .punkte{margin:0;padding-left:22px}.punkte li{padding:3px 0}.punkte+.quelle{display:inline-flex;align-items:center;min-height:44px}
-.stil{margin:8px 0 10px;padding:3px 0}
+.stil{flex-wrap:wrap;margin:8px 0 10px;padding:3px 0}
 .verlauf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:36px 56px;padding-top:48px}
 .saetze{margin:14px 0}.saetze div{display:grid;grid-template-columns:118px minmax(0,1fr) 40px;gap:10px;align-items:center;min-height:34px}.saetze dd{margin:0;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}.saetze dd:nth-child(2){height:14px;border-radius:4px;background:var(--flaeche);overflow:hidden}.saetze i{display:block;height:100%;background:var(--kobalt);border-radius:4px}
 .einheiten{list-style:none;padding:0;margin:8px 0 0}.einheiten li{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--linie)}.einheiten small{display:block;font-size:15px;color:var(--leise)}
