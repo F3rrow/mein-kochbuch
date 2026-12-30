@@ -1,6 +1,6 @@
 /* Reiter Training: drei Fragen, Plan, geführtes Training, Verlauf. Der Planer selbst steht in plan.js.
    Gespeichert wird in st.tr, ohne verschachtelte Listen (der Datenspeicher des Artifacts nimmt keine an). */
-const Training = ({ zustand, save, esc, toast, neu, wachHalten, wachEnde }) => {
+const Training = ({ zustand, save, esc, toast, neu, wachHalten, wachEnde, schritte }) => {
   const $ = s => document.querySelector(s), m = $('#m');
   const UE = Object.fromEntries(UEBUNGEN.map(u => [u.id, u])), PARTIEN = Object.keys(TEILE).slice(1), TAG = 864e5;
   const DAUERN = [15, 20, 30, 45, 60];
@@ -32,8 +32,8 @@ const Training = ({ zustand, save, esc, toast, neu, wachHalten, wachEnde }) => {
   const icon = g => `<svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">${ICON[g]}</svg>`;
 
   /* ---------- Plan speichern und lesen ---------- */
-  const packen = p => ({ teile: p.teile, geraete: p.geraete, dauer: p.dauer, stufe: p.stufe, stil: p.stil, seed: p.seed, warm: p.warm, hinweise: p.hinweise, rmin: p.rmin, bl: p.bloecke.map(b => ({ runden: b.runden, pause: b.pause, ue: b.ue.map(u => u.id + ':' + u.geraet) })) });
-  const lesen = x => { try { const p = { ...x, rudern: x.rmin ? ruderPhasen(x.rmin, x.stil) : [], bloecke: x.bl.map(b => ({ ...b, ue: b.ue.map(s => { const [id, geraet] = s.split(':'); if (!UE[id]) throw 0; return { ...UE[id], geraet }; }) })) }; p.min = planMin(p); return p; } catch { return null; } };
+  const packen = p => ({ teile: p.teile, geraete: p.geraete, dauer: p.dauer, stufe: p.stufe, stil: p.stil, seed: p.seed, warm: p.warm, hinweise: p.hinweise, rmin: p.rmin, ...(p.ki ? { ki: p.ki, eigene: p.eigene } : {}), bl: p.bloecke.map(b => ({ runden: b.runden, pause: b.pause, ue: b.ue.map(u => u.id + ':' + u.geraet) })) });
+  const lesen = x => { try { const p = { ...x, rudern: x.rmin ? ruderPhasen(x.rmin, x.stil) : [], bloecke: x.bl.map(b => ({ ...b, ue: b.ue.map(s => { const [id, geraet] = s.split(':'); const u = UE[id] || x.eigene?.[id]; if (!u) throw 0; return { ...u, geraet }; }) })) }; p.min = planMin(p); return p; } catch { return null; } };
   const plan = () => tr().plan ? lesen(tr().plan) : null;
   const setze = p => { tr().plan = packen(p); save(); };
   const erzeuge = stil => setze(bauePlan({ ...w, stil, seed: Date.now() % 1e9 }, UEBUNGEN, MUSKEL_TEIL));
@@ -56,7 +56,37 @@ const Training = ({ zustand, save, esc, toast, neu, wachHalten, wachEnde }) => {
     return `<section class="w verlauf"><div><h2>Letzte 7 Tage</h2><p class="leise">Sätze je Partie. Ziel sind etwa 10, mitarbeitende Muskeln zählen halb.</p>
       <dl class="saetze">${PARTIEN.map(t => { const n = o[t] || 0; return `<div><dt>${TEILE[t]}</dt><dd><i style="width:${Math.min(100, n * 10)}%"></i></dd><dd>${String(n).replace('.', ',')}</dd></div>`; }).join('')}</dl>
       <p>${tage} ${tage === 1 ? 'Krafttag' : 'Krafttage'}, ${Math.round(o.rud / 60)} Minuten Rudern${o.box ? `, ${Math.round(o.box / 60)} Minuten Boxsack` : ''}</p></div>
-      <div><h2>Letzte Einheiten</h2><ul class="einheiten">${L.slice(-6).reverse().map(e => `<li><span><b>${esc(und(e.teile.map(t => TEILE[t])))}</b><small>${new Date(e.d).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}: ${e.n} ${e.n === 1 ? 'Satz' : 'Sätze'}${e.r >= 60 ? `, ${Math.round(e.r / 60)} Min Rudern` : ''}${e.x >= 60 ? `, ${Math.round(e.x / 60)} Min Boxsack` : ''}</small></span><button class="weg" data-logweg="${e.d}" aria-label="Einheit löschen">×</button></li>`).join('')}</ul></div></section>`;
+      <div><h2>Letzte Einheiten</h2><ul class="einheiten">${L.slice(-6).reverse().map(e => `<li><span><b>${esc(e.ti || und(e.teile.map(t => TEILE[t])))}</b><small>${new Date(e.d).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}: ${e.n} ${e.n === 1 ? 'Satz' : 'Sätze'}${e.r >= 60 ? `, ${Math.round(e.r / 60)} Min Rudern` : ''}${e.x >= 60 ? `, ${Math.round(e.x / 60)} Min Boxsack` : ''}${e.g >= 60 ? `, ${Math.round(e.g / 60)} Min Gehen` : ''}</small></span><button class="weg" data-logweg="${e.d}" aria-label="Einheit löschen">×</button></li>`).join('')}</ul></div></section>`;
+  };
+
+  /* ---------- Wunsch an Claude ---------- */
+  let sample = null, suche = false, wunsch = '', offen = false, ki = null, meldung = '';
+  (async () => { try { sample = await window.claude?.use?.('sample'); if (!sample) return; suche = !!(await sample.limits().catch(() => null))?.webSearch; if (location.hash === '#training' && !$('#koch').open) neu(true); } catch {} })();
+  const FEHLER = { not_granted: 'Ohne deine Zustimmung kann die App Claude nicht fragen. Lade die Seite neu, wenn du es doch erlauben willst.', rate_limited: 'Dein Claude-Kontingent ist gerade ausgeschöpft. Versuche es später noch einmal.', session_expired: 'Bitte melde dich neu bei Claude an.', refused: 'Dazu gibt Claude keinen Plan. Formuliere den Wunsch anders.', web_search_unavailable: 'Die Websuche ist gerade nicht verfügbar. Versuche es noch einmal.' };
+  const kiBox = p => !sample ? '' : `<section class="ki">${!offen && !ki ? `<button class="ki-auf" id="kiauf"><span><b>${p ? 'Etwas ändern?' : 'Heute etwas Bestimmtes?'}</b><small>${p ? 'Sag Claude, was an diesem Plan anders sein soll' : 'Beschreibe es, Claude baut dir den Plan'}</small></span><span class="aendern">Schreiben</span></button>`
+    : `<label for="wunsch"><b>${p ? 'Was soll anders sein?' : 'Was möchtest du heute?'}</b></label><textarea id="wunsch" rows="3" maxlength="1500" ${ki ? 'disabled' : ''} placeholder="${p ? 'Zum Beispiel: ohne Klimmzüge und zehn Minuten kürzer' : 'Zum Beispiel: Meine Beine tun etwas weh. Nur Oberarme und eine kleine Ausdauereinheit.'}">${esc(wunsch)}</textarea>
+      <div class="reihe">${ki ? '<button class="k zwei" id="kistopp">Stopp</button>' : '<button class="k" id="kilos">Plan bauen lassen</button><button class="k zwei" id="kizu">Schließen</button>'}</div>`}
+      <p role="status" id="kistand">${ki ? `Claude ${suche ? 'sucht im Netz und ' : ''}stellt deinen Plan zusammen. Das dauert meist ein bis zwei Minuten.` : esc(meldung)}</p>${offen && !ki ? `<p class="leise">${suche ? 'Claude sucht dafür im Netz.' : 'Die Websuche ist hier nicht verfügbar, Claude antwortet aus seinem Wissen.'} Es zählt auf dein Claude-Kontingent. Das ersetzt keinen ärztlichen Rat.</p>` : ''}</section>`;
+  const kiKnoepfe = p => {
+    if ($('#kiauf')) $('#kiauf').onclick = () => { offen = true; meldung = ''; neu(true); $('#wunsch').focus({ preventScroll: true }); };
+    if ($('#wunsch')) $('#wunsch').oninput = e => { wunsch = e.target.value; };
+    if ($('#kizu')) $('#kizu').onclick = () => { offen = false; meldung = ''; neu(true); };
+    if ($('#kistopp')) $('#kistopp').onclick = () => ki?.abort();
+    if ($('#kilos')) $('#kilos').onclick = async () => {
+      if (!wunsch.trim()) { meldung = 'Schreib kurz, was du heute trainieren möchtest.'; neu(true); return $('#wunsch').focus({ preventScroll: true }); }
+      const ctl = ki = new AbortController(), wahl = { ...(p ? { geraete: p.geraete, dauer: p.dauer, stufe: p.stufe } : { geraete: w.geraete, dauer: w.dauer, stufe: w.stufe }) }, text = wunsch.trim(), s = schritte();
+      const alt = p && { titel: p.ki?.titel || und(p.teile.map(t => TEILE[t])), bloecke: p.bloecke.map(b => ({ runden: b.runden, uebungen: b.ue.map(u => ({ id: u.id, name: u.n, geraet: u.geraet })) })), ausdauer: { stil: p.stil, minuten: p.rmin } };
+      meldung = ''; neu(true);
+      try {
+        const r = await sample(kiFrage({ wunsch: text, w: wahl, woche: woche(), schritte: s.heute() == null ? 'unbekannt' : `${s.heute()} von ${s.ziel()}`, alt }), { signal: ctl.signal, cache: false, ...(suche ? { webSearch: true } : {}) });
+        const d = kiLesen(r.text), stopp = d && kiText(d.stopp, 500), q = d && !stopp && kiPlan(d, { wunsch: text, w: wahl, quellen: r.sources });
+        if (stopp) meldung = stopp;
+        else if (!q) meldung = 'Aus der Antwort ließ sich kein Plan bauen. Versuche es noch einmal oder beschreibe es genauer.';
+        else if (tr().lauf) meldung = 'Du trainierst gerade. Schließe die Einheit ab und frage dann noch einmal.';
+        else { setze(q); offen = false; wunsch = ''; toast('Dein Plan ist fertig'); }
+      } catch (e) { if (e?.code !== 'cancelled') meldung = FEHLER[e?.code] || 'Das hat nicht geklappt. Versuche es gleich noch einmal.'; if (['sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'].includes(e?.code)) sample = null; }
+      ki = null; if (location.hash === '#training' && !$('#koch').open) neu(!!meldung || offen);
+    };
   };
 
   /* ---------- Drei Fragen ---------- */
@@ -77,7 +107,7 @@ const Training = ({ zustand, save, esc, toast, neu, wachHalten, wachEnde }) => {
       () => `<div class="wahl zeit">${DAUERN.map(d => knopf('dauer', d, w.dauer === d, `<b>${d}</b> Min`)).join('')}</div><label class="haken"><input type="checkbox" id="stufe" ${w.stufe > 1 ? 'checked' : ''}><span>Auch schwierige Übungen, zum Beispiel ganze Klimmzüge oder Kettlebell Swing</span></label>`,
     ];
     const ok = frage === 0 ? w.teile.length : frage === 1 ? w.geraete.some(g => g !== 'bank') : 1;
-    m.innerHTML = `<div class="w seite training"><h1>Training</h1>
+    m.innerHTML = `<div class="w seite training"><h1>Training</h1>${schritte().streifen()}${kiBox()}
       ${FRAGEN.slice(0, frage + 1).map((f, i) => i < frage ? `<button class="antwort" data-frage="${i}"><span><small>${f}</small><b>${esc(antwort(i))}</b></span><span class="aendern">Ändern</span></button>`
         : `<section class="frage"><h2 id="fragetext" tabindex="-1">${f}</h2>${inhalt[i]()}<button class="k" id="weiter" ${ok ? '' : 'disabled'}>${i < 2 ? 'Weiter' : 'Plan erstellen'}</button>${i ? '' : `<p class="leise">${tippTeil()}</p>`}</section>`).join('')}</div>${verlauf()}${wissen()}`;
     const merke = sel => { fragen(); $(sel)?.focus({ preventScroll: true }); };
@@ -87,23 +117,24 @@ const Training = ({ zustand, save, esc, toast, neu, wachHalten, wachEnde }) => {
     m.querySelectorAll('[data-frage]').forEach(b => b.onclick = () => { frage = +b.dataset.frage; merke('#fragetext'); });
     if ($('#stufe')) $('#stufe').onchange = e => { w.stufe = e.target.checked ? 2 : 1; };
     $('#weiter').onclick = () => { if (frage < 2) { frage++; merke('#fragetext'); scrollTo(0, 0); return; } tr().wahl = { ...w }; delete tr().lauf; erzeuge(''); frage = 0; neu(); $('#los').focus({ preventScroll: true }); };
-    logKnoepfe();
+    logKnoepfe(); kiKnoepfe();
   };
   const logKnoepfe = () => m.querySelectorAll('[data-logweg]').forEach(b => b.onclick = () => { const alt = tr().log; tr().log = alt.filter(e => e.d !== +b.dataset.logweg); save(); neu(true); toast('Einheit gelöscht', () => { tr().log = alt; save(); neu(true); }); });
 
   /* ---------- Plan ---------- */
-  const aufwaermen = p => `${p.warm} Minuten ${p.geraete.includes('rud') ? 'locker rudern' : p.geraete.includes('box') ? 'Schulterkreisen, Hüftkreisen und lockeres Schattenboxen' : 'Hüftkreisen, Armkreisen, Kniebeugen ohne Gewicht und Marschieren'}.${p.bloecke.length ? ' Danach von den ersten beiden Übungen je einen leichten Satz mit etwa halbem Gewicht.' : ''}`;
+  const aufwaermen = p => p.ki?.warm ? `${p.warm} Minuten: ${esc(p.ki.warm)}` : `${p.warm} Minuten ${p.geraete.includes('rud') ? 'locker rudern' : p.geraete.includes('box') ? 'Schulterkreisen, Hüftkreisen und lockeres Schattenboxen' : 'Hüftkreisen, Armkreisen, Kniebeugen ohne Gewicht und Marschieren'}.${p.bloecke.length ? ' Danach von den ersten beiden Übungen je einen leichten Satz mit etwa halbem Gewicht.' : ''}`;
   const planSeite = p => {
     const lauf = tr().lauf, erledigt = lauf?.saetze.length;
     const ueb = (u, bi, ui) => `<li><div class="ueb"><span>${icon(u.geraet)}</span><div><h3>${esc(u.n)}</h3><p>${zielText(u)}${u.geraet === 'kg' ? '' : ', ' + GERAETE[u.geraet]}</p>${zuletzt(u) ? `<p class="leise">${esc(rat(u))}</p>` : ''}</div>${lauf ? '' : `<button class="tausch" data-b="${bi}" data-u="${ui}" aria-label="${esc(u.n)} tauschen">Tauschen</button>`}</div>
       <details><summary>So geht es</summary><ol class="punkte">${u.wie.map(x => `<li>${esc(x)}</li>`).join('')}</ol><a class="quelle" href="https://www.youtube.com/results?search_query=${encodeURIComponent(u.n + ' ' + (u.geraet === 'kg' ? '' : GERAETE[u.geraet]) + ' Technik')}" target="_blank" rel="noopener">Videos zur Technik suchen</a></details></li>`;
     const rmin = Math.round(p.rudern.reduce((s, x) => s + x[1], 0) / 60), pausen = p.rudern.filter(x => x[2] < 0).length, hart = p.rudern.filter(x => x[2] > 0);
-    const box = p.stil === 'box', aus = box ? 'Boxsack' : 'Rudern', hat = g => p.geraete.includes(g), runden = hart.length + ' ' + (hart.length > 1 ? 'Runden' : 'Runde');
-    const rudern = !rmin ? '' : `<section class="block"><h2>${aus}, ${rmin} Minuten</h2>${rmin >= 4 && !lauf && hat('rud') ? `<div class="filter stil"><button data-stil="intervall" aria-pressed="${p.stil === 'intervall'}">${hat('box') ? 'Rudern: Intervalle' : 'Intervalle'}</button><button data-stil="ruhig" aria-pressed="${p.stil === 'ruhig'}">${hat('box') ? 'Rudern: ruhig' : 'Ruhig und gleichmäßig'}</button>${hat('box') ? `<button data-stil="box" aria-pressed="${box}">Boxsack</button>` : ''}</div>` : ''}
-      <p>${box ? `${runden} zu ${hart[0][1] / 60} ${hart[0][1] > 60 ? 'Minuten' : 'Minute'}, dazwischen ${p.rudern[1]?.[1] || 0} Sekunden Pause. Bandagen und Boxhandschuhe anziehen, Handgelenk beim Treffer gerade halten, Kraft aus Beinen und Hüfte holen. Lieber schnell und sauber als hart.` : hart.length ? `${hart.length}-mal ${hart[0][1] < 90 ? hart[0][1] + ' Sekunden' : hart[0][1] / 60 + ' Minuten'} kräftig, dazwischen locker weiterrudern. Kräftig heißt: Du kannst nur noch einzelne Wörter sagen.` : `Gleichmäßig in einem Tempo, bei dem du noch in ganzen Sätzen sprechen kannst.${pausen ? ' Nach jedem Teil kurz absteigen, das entlastet den unteren Rücken.' : ''}`}${box ? '' : ' Reihenfolge beim Zug: Beine, Oberkörper, Arme. Zurück umgekehrt.'}</p></section>`;
-    m.innerHTML = `<div class="kopf tr"><div class="w"><div class="text"><h1>${esc(und(p.teile.map(t => TEILE[t])))}</h1><p>Etwa ${p.min} Minuten${p.bloecke.length ? `, ${p.bloecke.reduce((s, b) => s + b.runden * b.ue.length, 0)} Sätze` : ''}${rmin && p.bloecke.length ? `, ${rmin} Minuten ${aus}` : ''}</p>
-        <div class="reihe"><button class="k" id="los">${lauf ? 'Weiter trainieren' : 'Training starten'}</button>${lauf ? `<button class="k zwei" id="ab">${erledigt || lauf.rud >= 60 ? 'Abschließen und speichern' : 'Abbrechen'}</button>` : '<button class="k zwei" id="misch">Neu mischen</button><button class="k zwei" id="andere">Andere Auswahl</button>'}</div></div>${figur(p.teile)}</div></div>
-      <div class="w planung"><div>
+    const box = p.stil === 'box', aus = box ? 'Boxsack' : p.stil === 'gehen' ? 'Gehen' : 'Rudern', hat = g => p.geraete.includes(g), runden = hart.length + ' ' + (hart.length > 1 ? 'Runden' : 'Runde');
+    const rudern = !rmin ? '' : `<section class="block"><h2>${aus}, ${rmin} Minuten</h2>${rmin >= 4 && !lauf && !p.ki && hat('rud') ? `<div class="filter stil"><button data-stil="intervall" aria-pressed="${p.stil === 'intervall'}">${hat('box') ? 'Rudern: Intervalle' : 'Intervalle'}</button><button data-stil="ruhig" aria-pressed="${p.stil === 'ruhig'}">${hat('box') ? 'Rudern: ruhig' : 'Ruhig und gleichmäßig'}</button>${hat('box') ? `<button data-stil="box" aria-pressed="${box}">Boxsack</button>` : ''}</div>` : ''}
+      <p>${box ? `${runden} zu ${hart[0][1] / 60} ${hart[0][1] > 60 ? 'Minuten' : 'Minute'}, dazwischen ${p.rudern[1]?.[1] || 0} Sekunden Pause. Bandagen und Boxhandschuhe anziehen, Handgelenk beim Treffer gerade halten, Kraft aus Beinen und Hüfte holen. Lieber schnell und sauber als hart.` : p.stil === 'gehen' ? 'Zügig, aber so, dass du dich noch unterhalten kannst. Das zählt auch auf dein Schrittziel ein.' : hart.length ? `${hart.length}-mal ${hart[0][1] < 90 ? hart[0][1] + ' Sekunden' : hart[0][1] / 60 + ' Minuten'} kräftig, dazwischen locker weiterrudern. Kräftig heißt: Du kannst nur noch einzelne Wörter sagen.` : `Gleichmäßig in einem Tempo, bei dem du noch in ganzen Sätzen sprechen kannst.${pausen ? ' Nach jedem Teil kurz absteigen, das entlastet den unteren Rücken.' : ''}`}${box || p.stil === 'gehen' ? '' : ' Reihenfolge beim Zug: Beine, Oberkörper, Arme. Zurück umgekehrt.'}</p></section>`;
+    m.innerHTML = `<div class="kopf tr"><div class="w"><div class="text"><h1>${esc(p.ki?.titel || und(p.teile.map(t => TEILE[t])))}</h1><p>Etwa ${p.min} Minuten${p.bloecke.length ? `, ${p.bloecke.reduce((s, b) => s + b.runden * b.ue.length, 0)} Sätze` : ''}${rmin && p.bloecke.length ? `, ${rmin} Minuten ${aus}` : ''}</p>
+        <div class="reihe"><button class="k" id="los">${lauf ? 'Weiter trainieren' : 'Training starten'}</button>${lauf ? `<button class="k zwei" id="ab">${erledigt || lauf.rud >= 60 ? 'Abschließen und speichern' : 'Abbrechen'}</button>` : (p.ki ? '' : '<button class="k zwei" id="misch">Neu mischen</button>') + '<button class="k zwei" id="andere">Andere Auswahl</button>'}</div></div>${figur(p.teile)}</div></div>
+      <div class="w planung"><div>${schritte().streifen()}${lauf ? '' : kiBox(p)}
+        ${p.ki ? `<section class="block ki-text"><h2>Warum dieser Plan?</h2><p>${esc(p.ki.text)}</p>${p.ki.quellen.length ? `<p class="leise">Bei der Suche gefunden: ${p.ki.quellen.map(q => `<a class="quelle" href="${esc(q.u)}" target="_blank" rel="noopener nofollow">${esc(q.t)}</a>`).join(', ')}</p>` : ''}<p class="leise">Von Claude zusammengestellt und nicht ärztlich geprüft. Hör auf, wenn etwas schmerzt.</p></section>` : ''}
         ${p.hinweise.map(h => `<p class="hinweis">${esc(h)}</p>`).join('')}
         <section class="block"><h2>Aufwärmen</h2><p>${aufwaermen(p)}</p></section>
         ${p.bloecke.map((b, i) => `<section class="block"><h2>Block ${i + 1}: ${b.runden} ${b.ue.length > 1 ? 'Runden' : 'Sätze'}</h2><p class="leise">${b.ue.length > 1 ? `Erst die eine, dann direkt die andere Übung, danach ${b.pause} Sekunden Pause.` : `Nach jedem Satz ${b.pause} Sekunden Pause.`}</p><ul class="uebungen">${b.ue.map((u, j) => ueb(u, i, j)).join('')}</ul></section>`).join('')}
@@ -114,16 +145,16 @@ const Training = ({ zustand, save, esc, toast, neu, wachHalten, wachEnde }) => {
     $('#los').onclick = () => { ton(0); if (!tr().lauf) { tr().lauf = { i: 0, saetze: [], rud: 0 }; save(); } fuehren(p); };
     if (lauf) $('#ab').onclick = abschluss;
     else {
-      $('#misch').onclick = () => { w = { ...tr().wahl }; erzeuge(p.stil); neu(true); $('#misch').focus({ preventScroll: true }); };
+      if ($('#misch')) $('#misch').onclick = () => { w = { ...tr().wahl }; erzeuge(p.stil); neu(true); $('#misch').focus({ preventScroll: true }); };
       $('#andere').onclick = () => { delete tr().plan; save(); w = null; frage = 0; neu(); };
       m.querySelectorAll('[data-stil]').forEach(b => b.onclick = () => { tr().plan.stil = b.dataset.stil; save(); neu(true); $(`[data-stil=${b.dataset.stil}]`).focus({ preventScroll: true }); });
       m.querySelectorAll('.tausch').forEach(b => b.onclick = () => { const q = plan(), n = tausche(q, +b.dataset.b, +b.dataset.u, UEBUNGEN); if (!n) return toast('Mit diesen Geräten gibt es hier keine Alternative'); tr().plan.bl = packen(q).bl; save(); neu(true); $(`[data-b="${b.dataset.b}"][data-u="${b.dataset.u}"]`).focus({ preventScroll: true }); });
     }
-    logKnoepfe();
+    logKnoepfe(); kiKnoepfe(p);
   };
 
   /* ---------- Geführtes Training ---------- */
-  const schritte = p => {
+  const ablauf = p => {
     const S = [{ a: 'warm', s: p.warm * 60 }];
     p.bloecke.forEach((b, bi) => { for (let r = 0; r < b.runden; r++) { b.ue.forEach((u, ui) => S.push({ a: 'satz', u, r, von: b.runden, bi, ui })); S.push({ a: 'pause', s: b.pause }); } });
     if (S.at(-1).a === 'pause' && !p.rudern.length) S.pop();
@@ -134,13 +165,13 @@ const Training = ({ zustand, save, esc, toast, neu, wachHalten, wachEnde }) => {
   const ton = n => { try { ac ??= new AudioContext(); ac.resume(); for (let i = 0; i < n; i++) { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * .25; o.frequency.value = 880; g.gain.setValueAtTime(.25, t); g.gain.exponentialRampToValueAtTime(.001, t + .2); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .2); } } catch {} if (n) try { navigator.vibrate?.(n > 1 ? [150, 80, 150] : 120); } catch {} };
   const naechster = (S, i) => { const x = S[i + 1]; return !x ? '' : x.a === 'satz' ? `${x.u.n}, Satz ${x.r + 1} von ${x.von}` : x.a === 'rud' ? x.n : ''; };
   const fuehren = p => {
-    const d = $('#koch'), S = schritte(p), l = tr().lauf; clearInterval(takt); d.setAttribute('aria-label', 'Geführtes Training');
+    const d = $('#koch'), S = ablauf(p), l = tr().lauf; clearInterval(takt); d.setAttribute('aria-label', 'Geführtes Training');
     if (l.i >= S.length) { d.close(); return abschluss(); }
     const x = S[l.i], ruht = x.a !== 'satz';
     const gehe = n => { l.i = Math.max(0, n); save(); fuehren(p); };
     let mitte, vorText = 'Weiter';
     if (ruht) {
-      const text = x.a === 'warm' ? aufwaermen(p) : x.a === 'pause' ? 'Durchatmen, etwas trinken, Gewicht bereitlegen.' : p.stil === 'box' ? x.h < 0 ? 'Arme ausschütteln, ruhig durchatmen.' : 'Handgelenk gerade, Deckung oben, nach jedem Schlag zurück zum Kinn.' : x.h < 0 ? 'Kurz aufstehen, Rücken aufrichten, Hüfte strecken.' : x.h ? 'Druck aus den Beinen, Rücken lang, am Ende die Arme.' : 'Lange, ruhige Züge.';
+      const text = x.a === 'warm' ? aufwaermen(p) : x.a === 'pause' ? 'Durchatmen, etwas trinken, Gewicht bereitlegen.' : p.stil === 'box' ? x.h < 0 ? 'Arme ausschütteln, ruhig durchatmen.' : 'Handgelenk gerade, Deckung oben, nach jedem Schlag zurück zum Kinn.' : x.h < 0 ? 'Kurz aufstehen, Rücken aufrichten, Hüfte strecken.' : x.h ? 'Druck aus den Beinen, Rücken lang, am Ende die Arme.' : p.stil === 'gehen' ? 'Zügig gehen, Arme mitschwingen lassen.' : 'Lange, ruhige Züge.';
       mitte = `<h2>${x.a === 'warm' ? 'Aufwärmen' : x.a === 'pause' ? 'Pause' : esc(x.n)}</h2><div class="uhr" id="uhr" role="timer">${uhr(x.s)}</div><div class="reihe mittig"><button class="k zwei" id="halt">Anhalten</button>${x.a === 'pause' ? '<button class="k zwei" id="mehr">30 s länger</button>' : ''}</div><p>${text}</p>${naechster(S, l.i) ? `<p class="leise">Danach: ${esc(naechster(S, l.i))}</p>` : ''}`;
       if (x.a === 'pause') vorText = 'Pause beenden';
     } else {
@@ -186,11 +217,11 @@ const Training = ({ zustand, save, esc, toast, neu, wachHalten, wachEnde }) => {
     delete t.lauf;
     if (!l.saetze.length && l.rud < 60) { save(); neu(true); return toast('Training abgebrochen, nichts gespeichert'); }
     const s = {}, je = {};
-    for (const x of l.saetze) { for (const [k, v] of Object.entries(satzWert(UE[x.id], MUSKEL_TEIL))) s[k] = (s[k] || 0) + v; (je[x.k] ??= []).push(x); }
+    for (const x of l.saetze) { for (const [k, v] of Object.entries(satzWert(UE[x.id] || p.eigene[x.id], MUSKEL_TEIL))) s[k] = (s[k] || 0) + v; (je[x.k] ??= []).push(x); }
     for (const [k, L] of Object.entries(je)) t.gew[k] = { kg: Math.max(...L.map(x => x.kg)), w: L.map(x => x.w), d: Date.now() };
-    t.log = [...t.log, { d: Date.now(), teile: p.teile, s, n: l.saetze.length, r: p.stil === 'box' ? 0 : l.rud, x: p.stil === 'box' ? l.rud : 0 }].slice(-200);
+    t.log = [...t.log, { d: Date.now(), teile: p.teile, s, n: l.saetze.length, ...(p.ki ? { ti: p.ki.titel } : {}), r: 0, x: 0, g: 0, [{ box: 'x', gehen: 'g' }[p.stil] || 'r']: l.rud }].slice(-200);
     delete t.plan; w = null; frage = 0; save(); neu();
-    toast(`Gespeichert: ${l.saetze.length} ${l.saetze.length === 1 ? 'Satz' : 'Sätze'}${l.rud >= 60 ? ` und ${Math.round(l.rud / 60)} Minuten ${p.stil === 'box' ? 'Boxsack' : 'Rudern'}` : ''}`, () => { zustand().tr = alt; save(); neu(); });
+    toast(`Gespeichert: ${l.saetze.length} ${l.saetze.length === 1 ? 'Satz' : 'Sätze'}${l.rud >= 60 ? ` und ${Math.round(l.rud / 60)} Minuten ${{ box: 'Boxsack', gehen: 'Gehen' }[p.stil] || 'Rudern'}` : ''}`, () => { zustand().tr = alt; save(); neu(); });
   };
 
   /* ---------- Grundlagen ---------- */

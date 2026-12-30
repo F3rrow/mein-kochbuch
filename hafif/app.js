@@ -6,8 +6,8 @@ for (const r of RECIPES) { r.nw = naehrwerte(r.z, FOODS); r.fw = naehrwerte(r.fa
 const rund = x => Math.round(x);
 
 /* ---------- Speicher: sofort im Browser, dazu im privaten Datenspeicher des Artifacts, falls vorhanden ---------- */
-const LEER = () => ({ korb: {}, fertig: {}, fav: {}, eigen: [], por: 4, tr: { wahl: {}, log: [], gew: {} }, t: 0 });
-let st = LEER(), doc = null, bereit = false, laeuft = false, offen = false;
+const LEER = () => ({ korb: {}, fertig: {}, fav: {}, eigen: [], por: 4, tr: { wahl: {}, log: [], gew: {} }, sch: { ziel: 10000, tage: {}, um: 0 }, t: 0 });
+let st = LEER(), warten = null, doc = null, bereit = false, laeuft = false, offen = false;
 try { st = { ...st, ...JSON.parse(localStorage.hafif || '{}') }; } catch {}
 const lokal = () => { try { localStorage.hafif = JSON.stringify(st); } catch {} };
 const sync = async () => {
@@ -30,6 +30,7 @@ const save = () => { st.t = Date.now(); lokal(); badge(); sync(); };
       const fern = s.exists ? s.data() : null; bereit = true;
       if (fern && fern.t > st.t) { st = { ...LEER(), ...JSON.parse(JSON.stringify(fern)) }; lokal(); badge(); if (!/INPUT|SELECT/.test(document.activeElement?.tagName) || document.activeElement.type === 'checkbox') route(true); }
       else if (st.t > (fern?.t || 0)) sync();
+      if (warten) { const x = warten; warten = null; schritte.eintragen(x.tag, x.n); if (['#schritte', '#training'].includes(location.hash)) route(true); }
     }, () => { doc = null; });
   } catch {}
 })();
@@ -209,16 +210,27 @@ const einkauf = () => {
   };
 };
 
-const training = Training({ zustand: () => st, save, esc, toast, neu: b => route(b), wachHalten, wachEnde: () => wach?.release() });
+const training = Training({ zustand: () => st, save, esc, toast, neu: b => route(b), wachHalten, wachEnde: () => wach?.release(), schritte: () => schritte });
+
+/* Schritte vom Kurzbefehl kommen direkt beim Start. Bis der Datenspeicher geantwortet hat, nur lokal merken,
+   sonst würde ein frisch geöffneter Browser den gespeicherten Stand mit seinem leeren überschreiben. */
+const schritte = Schritte({ zustand: () => st, save, toast, neu: b => route(b), setze: (tag, n) => schritte.eintragen(tag, n) });
+schritte.eintragen = (tag, n) => {
+  st.sch.tage[tag] = n; if (tag === tagKey()) st.sch.um = Date.now();
+  for (const k of Object.keys(st.sch.tage).sort().slice(0, -90)) delete st.sch.tage[k];
+  if (window.claude?.use && !bereit) { warten = { tag, n }; lokal(); } else save();
+};
 
 /* ---------- Navigation ---------- */
 let war = '';
 const route = bleib => {
+  const neuS = schritteAusAdresse(location.hash.slice(1));
+  if (neuS) { schritte.eintragen(neuS.tag, neuS.n); location.replace('#schritte'); return; }
   const h = location.hash.slice(1) || 'rezepte', r = h.startsWith('r-') && byId[h.slice(2)], y = scrollY;
-  const seite = r ? '' : ['einkauf', 'favoriten', 'training'].includes(h) ? h : 'rezepte';
+  const seite = r ? '' : ['einkauf', 'favoriten', 'training', 'schritte'].includes(h) ? h : 'rezepte';
   if (!bleib && $('#koch').open) $('#koch').close();
-  document.querySelectorAll('nav a').forEach(a => a.getAttribute('href') === '#' + (seite || 'x') ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  if (r) rezept(r); else if (seite === 'einkauf') einkauf(); else if (seite === 'training') training(); else liste(seite === 'favoriten');
+  document.querySelectorAll('nav a').forEach(a => a.getAttribute('href') === '#' + (seite === 'schritte' ? 'training' : seite || 'x') ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  if (r) rezept(r); else if (seite === 'einkauf') einkauf(); else if (seite === 'training') training(); else if (seite === 'schritte') schritte.seite(); else liste(seite === 'favoriten');
   scrollTo(0, bleib === true ? y : seite === 'rezepte' && war.startsWith('r-') ? scrollY0 : 0);
   war = h;
 };

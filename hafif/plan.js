@@ -34,6 +34,7 @@ const RUNDEN = ['nur gerade Schläge', 'Gerade und Haken', 'Kopf und Körper im 
 /* Ausdauer als Phasen: [Name, Sekunden, 1 = anstrengend, 0 = locker, -1 = Pause] */
 const ruderPhasen = (min, stil) => {
   const P = [];
+  if (stil === 'gehen') return [['Zügig gehen', min * 60, 0]];
   if (stil === 'box') { // höchstens 10 Runden, unter 6 Minuten kurze Runden
     const [an, aus] = min < 6 ? [60, 30] : [120, 60], n = Math.min(10, Math.floor((min * 60 + aus) / (an + aus)));
     for (let i = 0; i < n; i++) { P.push([`Runde ${i + 1} von ${n}: ${RUNDEN[i % 4]}`, an, 1]); if (i < n - 1) P.push(['Rundenpause', aus, -1]); }
